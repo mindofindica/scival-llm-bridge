@@ -1,0 +1,386 @@
+openapi: 3.0.0
+info:
+  title: SciVal LLM Bridge API
+  version: 0.1.0
+  description: |
+    LLM-friendly API for accessing SciVal research metrics and analytics.
+    Designed for use with LLM function calling / tool use.
+    
+    **Current Status:** Mock data (V0.1). Real SciVal API integration planned for V0.2.
+    
+  contact:
+    name: Indica
+    email: indica.ai@proton.me
+
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+  - url: https://scival-bridge.example.com/api
+    description: Production (future)
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  version:
+                    type: string
+
+  /researcher/{id}:
+    get:
+      summary: Get researcher profile
+      description: Retrieve detailed profile information for a researcher
+      operationId: getResearcher
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Researcher ID
+      responses:
+        '200':
+          description: Researcher profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearcherResponse'
+        '404':
+          description: Researcher not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /researcher/{id}/publications:
+    get:
+      summary: Get researcher publications
+      description: Retrieve publications for a researcher with optional filtering
+      operationId: getResearcherPublications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: year
+          in: query
+          schema:
+            type: integer
+          description: Filter by publication year
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Maximum number of results
+      responses:
+        '200':
+          description: Publications list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationsResponse'
+
+  /collaboration/{id}:
+    get:
+      summary: Get collaboration network
+      description: Retrieve collaboration network for a researcher
+      operationId: getCollaborationNetwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Collaboration network
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollaborationResponse'
+
+  /trending:
+    get:
+      summary: Get trending research topics
+      description: Retrieve trending topics in research with optional filtering
+      operationId: getTrendingTopics
+      parameters:
+        - name: field
+          in: query
+          schema:
+            type: string
+          description: Filter by research field
+        - name: minGrowth
+          in: query
+          schema:
+            type: integer
+          description: Minimum growth rate percentage
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Maximum number of results
+      responses:
+        '200':
+          description: Trending topics list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendingResponse'
+
+  /benchmark/{id}:
+    get:
+      summary: Get benchmark comparison
+      description: Retrieve benchmark data comparing a researcher or institution to peers
+      operationId: getBenchmark
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Benchmark comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkResponse'
+
+  /search/researchers:
+    get:
+      summary: Search researchers
+      description: Search for researchers by name, affiliation, or field
+      operationId: searchResearchers
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Maximum number of results
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+
+components:
+  schemas:
+    Researcher:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        affiliation:
+          type: string
+        h_index:
+          type: integer
+        total_publications:
+          type: integer
+        total_citations:
+          type: integer
+        fields_of_research:
+          type: array
+          items:
+            type: string
+        recent_publications:
+          type: integer
+        collaboration_score:
+          type: integer
+
+    Publication:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        year:
+          type: integer
+        journal:
+          type: string
+        citations:
+          type: integer
+        field_weighted_citation_impact:
+          type: number
+        open_access:
+          type: boolean
+
+    CollaborationNetwork:
+      type: object
+      properties:
+        researcher_id:
+          type: string
+        researcher_name:
+          type: string
+        collaborators:
+          type: array
+          items:
+            type: object
+        network_size:
+          type: integer
+        international_collab_percentage:
+          type: integer
+
+    TrendingTopic:
+      type: object
+      properties:
+        topic:
+          type: string
+        field:
+          type: string
+        publication_count_last_year:
+          type: integer
+        growth_rate_percentage:
+          type: integer
+        top_institutions:
+          type: array
+          items:
+            type: string
+        key_researchers:
+          type: array
+          items:
+            type: string
+        significance_score:
+          type: integer
+
+    BenchmarkComparison:
+      type: object
+      properties:
+        entity_id:
+          type: string
+        entity_name:
+          type: string
+        entity_type:
+          type: string
+        metrics:
+          type: object
+        peer_group_size:
+          type: integer
+        percentile:
+          type: integer
+        compared_to:
+          type: string
+
+    ApiMetadata:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        version:
+          type: string
+
+    ResearcherResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Researcher'
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    PublicationsResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            researcher_id:
+              type: string
+            researcher_name:
+              type: string
+            publications:
+              type: array
+              items:
+                $ref: '#/components/schemas/Publication'
+            total_count:
+              type: integer
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    CollaborationResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CollaborationNetwork'
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    TrendingResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            topics:
+              type: array
+              items:
+                $ref: '#/components/schemas/TrendingTopic'
+            total_count:
+              type: integer
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    BenchmarkResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchmarkComparison'
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    SearchResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            query:
+              type: string
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Researcher'
+            total_count:
+              type: integer
+        metadata:
+          $ref: '#/components/schemas/ApiMetadata'
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: string
